@@ -1,0 +1,1848 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  url = env("DATABASE_URL")
+  provider = "postgresql"
+}
+
+// 统一用户表（用于认证）
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String?  // 哈希后的密码（可为空，等待用户激活设置）
+  name      String?  // 用户名
+  avatarUrl String?  // 头像 URL
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastAiUsedAt DateTime? // 最后使用AI助手的时间
+
+  // 用户状态
+  status    String   @default("pending_activation") // pending_activation | active | disabled
+  disabledAt DateTime?  // 禁用时间
+  disabledReason String? // 禁用原因
+
+  // 软删除
+  deletedAt     DateTime?  // 删除时间
+  deletedById   String?    // 删除操作者 ID
+  deletedReason String?    // 删除原因
+
+  // 激活相关
+  activationToken String?   @unique // 激活令牌
+  activationTokenExpiresAt DateTime? // 激活令牌过期时间
+  activatedAt DateTime? // 激活时间
+
+  // 密码重置相关
+  passwordResetToken String? @unique
+  passwordResetTokenExpiresAt DateTime?
+
+  // 首次登录强制改密
+  mustChangePassword Boolean @default(false)
+
+  // 多角色支持（用户可以拥有多个角色）
+  roles     UserRole[]
+
+  // 关联到具体角色表（保留向后兼容）
+  student         Student?        @relation(fields: [studentId], references: [id])
+  studentId       String?         @unique
+  parent          Parent?         @relation(fields: [parentId], references: [id])
+  parentId        String?         @unique
+  inClassTeacher  InClassTeacher? @relation(fields: [inClassTeacherId], references: [id])
+  inClassTeacherId String?        @unique
+  taskTeacher     TaskTeacher?    @relation(fields: [taskTeacherId], references: [id])
+  taskTeacherId   String?         @unique
+  admin           Admin?          @relation(fields: [adminId], references: [id])
+  adminId         String?         @unique
+
+  // 学生班级关联
+  studentClassId  String?
+  studentClass    Class?  @relation("ClassStudents", fields: [studentClassId], references: [id])
+
+  // 作为教师创建的任务
+  createdTasks Task[] @relation("TaskCreator")
+
+  // 作为学生提交的作业
+  submissions  Submission[] @relation("UserSubmissions")
+  assignments  Assignment[]
+  uploads      Upload[]
+  feedbacks    Feedback[]
+
+  // 作为教师创建的班级
+  teacherClasses Class[] @relation("ClassTeacher")
+
+  // 练习会话相关
+  practiceSessions PracticeSession[] @relation("StudentSessions")
+  questionAttempts QuestionAttempt[] @relation("StudentAttempts")
+  questionFeedback QuestionFeedback[] @relation("StudentFeedback")
+
+  // 家长-孩子绑定（作为孩子）
+  parentBindings ParentChild[] @relation("ChildParents")
+
+  // 家长邀请（作为学生被邀请）
+  studentInvitations ParentInvitation[] @relation("StudentInvitations")
+  // 家长邀请（作为教师创建）
+  createdInvitations ParentInvitation[] @relation("CreatedInvitations")
+
+  // 随堂教师笔记（作为学生被记录）
+  teacherNotes TeacherNote[] @relation("StudentNotes")
+  // 随堂教师笔记（作为教师处理）
+  resolvedNotes TeacherNote[] @relation("ResolvedNotes")
+
+  // AI闪卡练习记录
+  flashcardSessions FlashcardSession[] @relation("StudentFlashcards")
+
+  // AI使用统计
+  aiUsageLogs AIUsageLog[] @relation("StudentAIUsage")
+  aiDailyStats AIDailyStats[] @relation("StudentAIDailyStats")
+
+  // 审计日志（作为操作者）
+  auditLogs AuditLog[] @relation("AuditActor")
+  // 审计日志（作为被操作对象）
+  auditLogsAsTarget AuditLog[] @relation("AuditTarget")
+
+  // 技术排障访问记录（作为管理员访问敏感数据）
+  troubleshootAccesses TroubleshootAccess[]
+
+  // 投票记录
+  pollVotes PollVote[]
+
+  // 自学模式相关
+  learnableScopeSnapshots LearnableScopeSnapshot[] @relation("SnapshotCreator")
+  learningEvents          LearningEvent[]          @relation("StudentLearningEvents")
+  learningHeartbeats      LearningHeartbeat[]      @relation("StudentHeartbeats")
+  learningSummaries       LearningSummary[]        @relation("StudentLearningSummaries")
+
+  // 渐进学习记录
+  progressiveLearnings    ProgressiveLearningRecord[] @relation("StudentProgressiveLearning")
+
+  // 复习题库
+  savedQuestions          SavedQuestion[]          @relation("StudentSavedQuestions")
+
+  // 公告系统
+  authoredAnnouncements   Announcement[]           @relation("AnnouncementAuthor")
+  teacherAnnouncements    AnnouncementTeacher[]    @relation("AnnouncementTeacherTarget")
+  receivedAnnouncements   AnnouncementRecipient[]  @relation("AnnouncementRecipients")
+
+  // 在线时长统计
+  onlineDailyStats        OnlineDailyStats[]       @relation("StudentOnlineDailyStats")
+  lastOnlineAt            DateTime?                // 最后在线时间
+
+  @@index([studentClassId])
+  @@index([status])
+  @@index([activationToken])
+  @@index([passwordResetToken])
+  @@index([deletedAt])
+}
+
+// ============================================================
+// 多角色系统 - Multi-Role System
+// ============================================================
+
+// 用户角色表（支持一个用户多个角色）
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  role      String   // "student" | "parent" | "in_class_teacher" | "task_teacher" | "admin"
+  isPrimary Boolean  @default(false) // 是否是主要角色（用于默认显示）
+  createdAt DateTime @default(now())
+
+  // 角色状态（可以单独禁用某个角色而不影响其他角色）
+  isActive  Boolean  @default(true)
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role]) // 一个用户每种角色只能有一个
+  @@index([userId])
+  @@index([role])
+  @@index([isActive])
+}
+
+// ============================================================
+// 审计日志系统 - Audit Log System
+// ============================================================
+
+// 审计日志（记录所有重要操作）
+model AuditLog {
+  id          String   @id @default(cuid())
+
+  // 操作者信息
+  actorId     String?  // 操作者的User ID（系统操作可为空）
+  actorEmail  String?  // 冗余存储，防止用户被删后无法追溯
+  actorRoles  String?  // JSON array: 操作时的角色列表
+  actorIp     String?  // 操作者IP地址
+
+  // 操作类型
+  category    String   // user | role | binding | invitation | auth | access | system
+  action      String   // create | update | delete | disable | enable | login | logout | access_denied | etc.
+
+  // 操作对象
+  targetType  String?  // User | Class | ParentChild | ParentInvitation | etc.
+  targetId    String?  // 被操作对象的ID
+  targetEmail String?  // 冗余存储（如果是用户）
+
+  // 操作详情
+  description String   // 操作描述（人类可读）
+  details     String?  // JSON: 详细变更内容
+  reason      String?  // 操作原因（管理员填写）
+
+  // 结果
+  success     Boolean  @default(true)
+  errorMessage String? // 失败原因
+
+  // 安全级别
+  severity    String   @default("info") // info | warning | critical
+
+  createdAt   DateTime @default(now())
+
+  // Relations
+  actor       User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  target      User?    @relation("AuditTarget", fields: [targetId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([targetId])
+  @@index([category])
+  @@index([action])
+  @@index([severity])
+  @@index([createdAt])
+  @@index([success])
+}
+
+// ============================================================
+// 技术排障系统 - Troubleshoot Access System
+// ============================================================
+
+// 技术排障访问记录（管理员查看敏感数据时留痕）
+model TroubleshootAccess {
+  id          String   @id @default(cuid())
+
+  // 访问者
+  adminId     String   // 管理员的User ID
+  adminEmail  String   // 冗余存储
+
+  // 访问的数据
+  dataType    String   // submission | grade | feedback | student_info | etc.
+  dataId      String   // 数据ID
+  dataOwnerId String?  // 数据所有者的User ID（如学生）
+
+  // 访问原因（必填）
+  reason      String   // 管理员必须填写原因
+  ticketId    String?  // 关联的工单ID（如果有）
+
+  // 访问内容
+  fieldsAccessed String? // JSON array: 访问了哪些字段
+
+  // 元数据
+  ipAddress   String?
+  userAgent   String?
+
+  createdAt   DateTime @default(now())
+
+  // Relations
+  admin       User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([dataType])
+  @@index([dataOwnerId])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 系统配置 - System Configuration
+// ============================================================
+
+// 系统配置（包括日志保留策略等）
+model SystemConfig {
+  id          String   @id @default(cuid())
+  key         String   @unique // 配置键
+  value       String   // 配置值（JSON）
+  description String?  // 配置说明
+  category    String   @default("general") // general | audit | security | email
+
+  updatedAt   DateTime @updatedAt
+  updatedById String?  // 最后更新者
+
+  @@index([category])
+}
+
+// 登录尝试记录（用于限制登录尝试次数）
+model LoginAttempt {
+  id          String   @id @default(cuid())
+  email       String   // 尝试登录的邮箱
+  ipAddress   String?  // IP 地址
+  success     Boolean  // 是否成功
+  reason      String?  // 失败原因
+  createdAt   DateTime @default(now())
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([email, createdAt])
+}
+
+// 两步验证码（邮件验证码）
+model TwoFactorCode {
+  id          String   @id @default(cuid())
+  userId      String   // 用户ID
+  code        String   // 6位验证码
+  type        String   @default("email") // email | totp
+  expiresAt   DateTime // 过期时间
+  usedAt      DateTime? // 使用时间
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([code])
+  @@index([expiresAt])
+}
+
+// TOTP 密钥存储（用于 Google Authenticator）
+model TotpSecret {
+  id          String   @id @default(cuid())
+  userId      String   @unique // 用户ID
+  secret      String   // Base32 编码的密钥
+  verified    Boolean  @default(false) // 是否已验证
+  createdAt   DateTime @default(now())
+  verifiedAt  DateTime? // 验证时间
+
+  @@index([userId])
+}
+
+// ============================================================
+// 角色详情表 - Role Detail Tables
+// ============================================================
+
+model Student {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user            User?
+  parents         Parent[]
+  taskInstances   TaskInstance[]
+  grades          Grade[]
+  learningGoals   LearningGoal[]
+  aiConversations AIConversation[]
+}
+
+model Parent {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user     User?
+  students Student[]
+
+  // 通过User绑定的孩子（最多2个）
+  children  ParentChild[]
+}
+
+model InClassTeacher {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 所属班级
+  classId   String?
+
+  // Relations
+  user      User?
+  class     Class?   @relation("ClassInClassTeacher", fields: [classId], references: [id])
+  feedbacks Feedback[]
+
+  // 随堂教师的笔记和评语
+  studentNotes     TeacherNote[]      // 内部笔记（只给教师看）
+  submissionComments SubmissionComment[] // 任务评语（学生可见）
+
+  @@index([classId])
+}
+
+model TaskTeacher {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user          User?
+  courses       Course[]      @relation("CourseCreator")
+  learningGoals LearningGoal[]
+  taskTemplates TaskTemplate[]
+
+  // 课程库内容创建和更新
+  updatedCourses     Course[]      @relation("CourseUpdater")
+  createdModules     Module[]      @relation("ModuleCreator")
+  updatedModules     Module[]      @relation("ModuleUpdater")
+  createdSections    Section[]     @relation("SectionCreator")
+  updatedSections    Section[]     @relation("SectionUpdater")
+  createdBlocks      ContentBlock[] @relation("BlockCreator")
+  updatedBlocks      ContentBlock[] @relation("BlockUpdater")
+  blockVersions      ContentBlockVersion[]
+
+  // 题库相关
+  createdQuestions   Question[]    @relation("QuestionCreator")
+  reviewedQuestions  Question[]    @relation("QuestionReviewer")
+  createdSets        QuestionSet[]
+  taskReferences     TaskReference[]
+
+  // 加入的班级（作为协作教师）
+  joinedClasses      ClassTaskTeacher[]
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User?
+}
+
+// 班级管理
+model Class {
+  id          String   @id @default(cuid())
+  name        String   // 班级名称
+  code        String   @unique // 班级代码
+  description String?  // 班级描述
+  teacherId   String   // 创建该班级的教师ID
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 班级码状态（可以暂停/恢复加入）
+  codeStatus  String   @default("active") // active | paused | revoked
+  codePausedAt DateTime? // 暂停时间
+  codePausedReason String? // 暂停原因
+  codeRevokedAt DateTime? // 撤销时间
+  codeRevokedById String? // 撤销者ID
+
+  // 新班级码（撤销旧码后生成新码）
+  codeHistory String? // JSON array: 历史班级码记录
+
+  // 自学模式
+  learningMode LearningMode @default(NORMAL)
+
+  // Relations
+  teacher         User             @relation("ClassTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  students        User[]           @relation("ClassStudents")
+  inClassTeachers InClassTeacher[] @relation("ClassInClassTeacher")
+  taskTeachers    ClassTaskTeacher[] // 协作任务教师
+
+  // 自学模式相关
+  learnableScopeSnapshots LearnableScopeSnapshot[]
+  learningEvents          LearningEvent[]  @relation("ClassLearningEvents")
+  learningSummaries       LearningSummary[] @relation("ClassLearningSummaries")
+
+  // 公告系统
+  announcements           AnnouncementClass[]
+
+  @@index([teacherId])
+  @@index([code])
+  @@index([codeStatus])
+  @@index([learningMode])
+}
+
+// 班级与任务教师的多对多关系（协作教师）
+model ClassTaskTeacher {
+  id            String      @id @default(cuid())
+  classId       String
+  taskTeacherId String
+  joinedAt      DateTime    @default(now())
+
+  class       Class       @relation(fields: [classId], references: [id], onDelete: Cascade)
+  taskTeacher TaskTeacher @relation(fields: [taskTeacherId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, taskTeacherId])
+  @@index([classId])
+  @@index([taskTeacherId])
+}
+
+// Task 任务表
+model Task {
+  id          String    @id @default(cuid())
+  title       String
+  subject     String    // 学科
+  type        String    // 任务类型：作业、测验等
+  dueDate     DateTime? // 截止日期
+  resources   String?   // 资源JSON
+  description String?   // 任务描述
+  content     String?   // 任务内容
+  requireSubmission Boolean @default(false) // 是否要求提交作业
+  assignmentRequirement String? // 作业要求（Markdown）
+  maxScore    Int       @default(100) // 总分
+  archived    Boolean   @default(false)
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED
+  publishedAt DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  createdBy   User         @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  submissions Submission[]
+  assignments Assignment[]
+  references  TaskReference[]
+  rubric      Rubric?      // AI批改评分标准
+  pollVotes   PollVote[]
+
+  @@index([createdById])
+  @@index([archived])
+  @@index([subject])
+  @@index([status])
+}
+
+// 任务分配
+model Assignment {
+  id              String    @id @default(cuid())
+  taskId          String
+  studentId       String
+  dueDateOverride DateTime?
+  assignedAt      DateTime  @default(now())
+  studentArchived Boolean   @default(false) // 学生端归档标记
+
+  // Relations
+  task    Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, studentId])
+  @@index([taskId])
+  @@index([studentId])
+}
+
+// 提交
+model Submission {
+  id            String    @id @default(cuid())
+  taskId        String
+  userId        String
+  content       String?
+  textContent   String?
+  answerText    String?
+  answerJson    String?
+  taskSnapshot  String?   // 提交当轮任务快照（JSON）
+  status        String    @default("submitted") // submitted | graded
+  version       Int       @default(1)
+  score         Float?    // 分数
+  feedback      String?   // 教师反馈（给学生看）
+  gradedAt      DateTime?
+  needsResubmit Boolean   @default(false)
+  attachments   String?   // JSON存储附件
+  teacherFiles  String?   // JSON存储教师批改附件
+
+  // 练习题相关
+  practiceStartTime  DateTime? // 练习题开始时间
+  practiceTotalTime  Int?      // 练习题总耗时(秒)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  task              Task                    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user              User                    @relation("UserSubmissions", fields: [userId], references: [id], onDelete: Cascade)
+  uploads           Upload[]
+  taskQuestionAttempts TaskQuestionAttempt[]
+  aiGradings        AIGrading[]             // AI批改记录（可以有多次）
+  comments          SubmissionComment[]     // 随堂教师评语
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([status])
+  @@index([taskId, userId, version])
+}
+
+// 任务中的练习题答题记录
+model TaskQuestionAttempt {
+  id             String   @id @default(cuid())
+  submissionId   String
+  questionId     String
+  attemptNumber  Int      // 第几次尝试 (1-3)
+  answer         String   // 学生的答案
+  isCorrect      Boolean  // 是否正确
+  timeSpent      Int      // 该次尝试耗时(秒)
+  createdAt      DateTime @default(now())
+
+  // Relations
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([questionId])
+  @@index([attemptNumber])
+}
+
+// ============================================================
+// 课程库系统 - Course Library System
+// ============================================================
+
+// 科目/课程
+model Course {
+  id          String   @id @default(cuid())
+  subject     String   // 学科名称（数学、物理等）
+  name        String   // 课程名称
+  description String?
+  icon        String?  // 科目图标
+  order       Int      @default(0) // 显示顺序
+  status      String   @default("active") // active | archived
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+  updatedById String?
+
+  // Relations
+  createdBy TaskTeacher  @relation("CourseCreator", fields: [createdById], references: [id])
+  updatedBy TaskTeacher? @relation("CourseUpdater", fields: [updatedById], references: [id])
+  modules   Module[]
+
+  @@index([subject])
+  @@index([status])
+}
+
+// 模块/单元
+model Module {
+  id          String   @id @default(cuid())
+  courseId    String
+  name        String   // 模块名称（如"一次函数"）
+  description String?
+  order       Int      // 排序
+  status      String   @default("active") // active | archived
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+  updatedById String?
+
+  // Relations
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   TaskTeacher  @relation("ModuleCreator", fields: [createdById], references: [id])
+  updatedBy   TaskTeacher? @relation("ModuleUpdater", fields: [updatedById], references: [id])
+  sections    Section[]
+
+  @@index([courseId])
+  @@index([status])
+}
+
+// 小节
+model Section {
+  id                 String   @id @default(cuid())
+  moduleId           String
+  name               String   // 小节名称
+  description        String?  // 简短描述
+
+  // 必填元数据
+  learningGoals      String   // JSON array: ["目标1", "目标2"]
+  estimatedMinutes   Int      // 预计用时（分钟）
+  requiredExercises  String?  // JSON array of question IDs
+  optionalExtensions String?  // JSON array of content block IDs
+
+  order              Int      // 排序
+  status             String   @default("active") // active | archived | draft
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  createdById        String
+  updatedById        String?
+
+  // Relations
+  module         Module         @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdBy      TaskTeacher    @relation("SectionCreator", fields: [createdById], references: [id])
+  updatedBy      TaskTeacher?   @relation("SectionUpdater", fields: [updatedById], references: [id])
+  contentBlocks  ContentBlock[]
+  taskReferences TaskReference[]
+  taskTemplates  TaskTemplate[]
+  practiceSessions PracticeSession[]
+  questionSets   QuestionSet[]
+  questions      Question[]
+
+  // 自学模式相关
+  learnableScopeItems  LearnableScopeItem[]
+  completionConfig     SectionCompletionConfig?
+  learningEvents       LearningEvent[]     @relation("SectionLearningEvents")
+  learningHeartbeats   LearningHeartbeat[] @relation("SectionHeartbeats")
+  learningSummaries    LearningSummary[]   @relation("SectionLearningSummaries")
+
+  @@index([moduleId])
+  @@index([status])
+}
+
+// 内容块（最小编辑单位）
+model ContentBlock {
+  id               String   @id @default(cuid())
+  sectionId        String
+
+  type             String   // concept | example | exercise | extension | video | interactive
+  title            String
+  content          String   // Markdown 或富文本 HTML
+
+  // 媒体和附件
+  mediaType        String?  // video | audio | image | pdf
+  mediaUrl         String?  // External URL for embedding
+  attachments      String?  // JSON array of attachment objects
+
+  // 元数据
+  order            Int      // 块排序
+  difficulty       Int?     // 1-5 难度等级
+  tags             String?  // JSON array of tags
+  estimatedMinutes Int?     // 预计用时
+
+  // 版本控制
+  publishedVersion String?  // 当前发布的版本 ID
+
+  status           String   @default("active") // active | archived | draft
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  createdById      String
+  updatedById      String?
+
+  // Relations
+  section         Section              @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdBy       TaskTeacher          @relation("BlockCreator", fields: [createdById], references: [id])
+  updatedBy       TaskTeacher?         @relation("BlockUpdater", fields: [updatedById], references: [id])
+  versions        ContentBlockVersion[]
+  widgets         InteractiveWidget[]
+  taskReferences  TaskReference[]
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([status])
+}
+
+// 内容块版本历史
+model ContentBlockVersion {
+  id          String   @id @default(cuid())
+  blockId     String
+  content     String
+  changeNote  String?  // 修改说明
+  versionTag  String   // v1, v2, etc.
+
+  createdAt   DateTime @default(now())
+  createdById String
+
+  // Relations
+  block     ContentBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  createdBy TaskTeacher  @relation(fields: [createdById], references: [id])
+
+  @@index([blockId])
+}
+
+// 互动组件/小部件
+model InteractiveWidget {
+  id          String   @id @default(cuid())
+  blockId     String   // 所属内容块
+
+  // 组件类型
+  type        String   // question | slider | graph | dragdrop | animation | calculator | poll | timeline
+
+  // 组件配置（JSON）
+  config      String   // 根据type不同，存储不同的配置
+
+  // 在内容中的位置标记
+  marker      String   // 如 "widget_1"，在 Markdown 中用 {{widget_1}} 引用
+
+  // 元数据
+  title       String?  // 可选标题
+  description String?  // 可选说明
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  block       ContentBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  votes       PollVote[]
+
+  @@index([blockId])
+  @@index([type])
+  @@index([marker])
+}
+
+// 投票记录
+model PollVote {
+  id        String   @id @default(cuid())
+  widgetId  String   // 投票组件ID
+  taskId    String   // 任务ID（用于区分同一组件在不同任务中的投票）
+  userId    String   // 投票用户
+  option    String   // 选择的选项
+  createdAt DateTime @default(now())
+
+  // Relations
+  widget    InteractiveWidget @relation(fields: [widgetId], references: [id], onDelete: Cascade)
+  task      Task              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([widgetId, taskId, userId]) // 每个用户在每个任务的每个投票组件只能投一票
+  @@index([widgetId, taskId])
+  @@index([userId])
+}
+
+// ============================================================
+// 题库系统 - Question Bank System
+// ============================================================
+
+// 题目
+model Question {
+  id            String   @id @default(cuid())
+  sectionId     String?  // 关联小节（可选，有些题可能是通用的）
+
+  type          String   // choice | fill_blank | short_answer | calculation | essay
+  usageMode     String   @default("both") // flash_card | formal_assignment | both
+
+  // 题目内容
+  question      String   // 题目文本（支持 Markdown）
+  questionMedia String?  // JSON array of media attachments
+
+  // 答案和解析（根据题型不同，存储格式不同）
+  options       String?  // JSON array for choice questions: [{"label": "A", "text": "选项1", "isCorrect": true}]
+  correctAnswer String?  // 正确答案（填空题、简答题）
+  answerFormat  String?  // text | number | equation | upload
+  explanation   String?  // 详细解析
+
+  // 元数据
+  difficulty    Int      @default(2) // 1-5
+  tags          String?  // JSON array: 知识点标签
+  estimatedTime Int?     // 预计用时（秒）
+
+  // 质量控制
+  aiGenerated   Boolean  @default(false)
+  qualityScore  Float?   // 0-1，根据学生反馈自动计算
+  reviewStatus  String   @default("draft") // draft | reviewed | approved
+
+  status        String   @default("active") // active | archived
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdById   String
+  reviewedById  String?
+
+  // Relations
+  section       Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  createdBy     TaskTeacher  @relation("QuestionCreator", fields: [createdById], references: [id])
+  reviewedBy    TaskTeacher? @relation("QuestionReviewer", fields: [reviewedById], references: [id])
+
+  // 关联
+  setQuestions         QuestionSetItem[]
+  attempts             QuestionAttempt[]
+  feedback             QuestionFeedback[]
+  taskQuestionAttempts TaskQuestionAttempt[]
+  savedQuestions       SavedQuestion[]        @relation("SavedFromQuestion")
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([usageMode])
+  @@index([difficulty])
+  @@index([status])
+}
+
+// 练习集/题单（一组题目的集合）
+model QuestionSet {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  type         String   // flash_quiz | practice | exam
+  sectionId    String?  // 关联的小节（可选）
+
+  // 配置
+  config       String?  // JSON: {difficulty: [1,2,3], questionTypes: ["choice"], count: 10}
+
+  // AI 生成参数（如果是 AI 生成的）
+  aiGenerated  Boolean  @default(false)
+  aiPrompt     String?  // AI 生成时的提示词
+
+  status       String   @default("active")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdById  String
+
+  // Relations
+  section        Section?            @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  createdBy      TaskTeacher         @relation(fields: [createdById], references: [id])
+  questions      QuestionSetItem[]
+  sessions       PracticeSession[]
+  taskReferences TaskReference[]
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([status])
+}
+
+// 题单中的题目（多对多关系表）
+model QuestionSetItem {
+  id            String   @id @default(cuid())
+  setId         String
+  questionId    String
+  order         Int      // 题目顺序
+
+  createdAt     DateTime @default(now())
+
+  // Relations
+  set      QuestionSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([setId, questionId])
+  @@index([setId])
+  @@index([questionId])
+}
+
+// ============================================================
+// 学生练习会话 - Practice Sessions & Attempts
+// ============================================================
+
+// 练习会话（学生做一套题的过程）
+model PracticeSession {
+  id             String   @id @default(cuid())
+  studentId      String
+  setId          String?  // 关联的题单（可选，AI 动态生成的可能没有）
+  sectionId      String?  // 关联的小节
+
+  type           String   // flash_quiz | practice
+  mode           String   // self_initiated | teacher_assigned
+
+  // 配置快照（防止题单/配置被修改后影响历史记录）
+  configSnapshot String?  // JSON
+
+  // 统计
+  totalQuestions Int
+  completed      Int      @default(0)
+  skipped        Int      @default(0)
+  correct        Int      @default(0)
+
+  // 状态
+  status         String   @default("in_progress") // in_progress | completed | abandoned
+
+  startedAt      DateTime @default(now())
+  completedAt    DateTime?
+
+  // Relations
+  student   User              @relation("StudentSessions", fields: [studentId], references: [id], onDelete: Cascade)
+  set       QuestionSet?      @relation(fields: [setId], references: [id], onDelete: SetNull)
+  section   Section?          @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  attempts  QuestionAttempt[]
+
+  @@index([studentId])
+  @@index([setId])
+  @@index([sectionId])
+  @@index([status])
+  @@index([startedAt])
+  @@index([studentId, setId]) // 优化心跳路由的练习完成检查
+}
+
+// 单题作答记录
+model QuestionAttempt {
+  id             String   @id @default(cuid())
+  sessionId      String
+  questionId     String
+  studentId      String
+
+  // 作答
+  studentAnswer  String?  // 学生答案
+  isCorrect      Boolean?
+  isSkipped      Boolean  @default(false)
+
+  // 时间
+  timeSpent      Int?     // 用时（秒）
+  attemptedAt    DateTime @default(now())
+
+  // Relations
+  session   PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question  Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student   User            @relation("StudentAttempts", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([questionId])
+  @@index([studentId])
+  @@index([attemptedAt])
+}
+
+// 题目反馈（学生标记"有问题"）
+model QuestionFeedback {
+  id         String   @id @default(cuid())
+  questionId String
+  studentId  String
+
+  type       String   // unclear | wrong_answer | inappropriate
+  comment    String?
+
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student  User     @relation("StudentFeedback", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@index([studentId])
+  @@index([resolved])
+}
+
+// ============================================================
+// 引用追踪系统 - Reference Tracking System
+// ============================================================
+
+// 任务引用记录（哪些任务引用了课程库内容）
+model TaskReference {
+  id              String   @id @default(cuid())
+  taskId          String
+
+  // 引用的内容（三选一）
+  sectionId       String?
+  contentBlockId  String?
+  questionSetId   String?
+
+  // 引用信息
+  assignedStudents String?  // JSON array of student IDs
+  assignedAt       DateTime @default(now())
+  teacherId        String
+
+  // Relations
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  section      Section?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  contentBlock ContentBlock? @relation(fields: [contentBlockId], references: [id], onDelete: SetNull)
+  questionSet  QuestionSet?  @relation(fields: [questionSetId], references: [id], onDelete: SetNull)
+  teacher      TaskTeacher   @relation(fields: [teacherId], references: [id])
+
+  @@index([taskId])
+  @@index([sectionId])
+  @@index([contentBlockId])
+  @@index([questionSetId])
+  @@index([teacherId])
+}
+
+// Learning Goals (人工制定)
+model LearningGoal {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  targetDate  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdById String
+
+  // Relations
+  createdBy TaskTeacher @relation(fields: [createdById], references: [id])
+  students  Student[]
+}
+
+// Task Template (任务模板，由任务教师创建)
+model TaskTemplate {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  category    String   // 任务类别：课程内容、作业、练习等
+  sectionId   String?  // 可选：关联到课程小节
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+
+  // Relations
+  createdBy     TaskTeacher    @relation(fields: [createdById], references: [id])
+  section       Section?       @relation(fields: [sectionId], references: [id])
+  taskInstances TaskInstance[]
+}
+
+// Task Instance (每日任务实例，为每个学生独立生成)
+model TaskInstance {
+  id             String    @id @default(cuid())
+  taskTemplateId String
+  studentId      String
+  assignedDate   DateTime  @default(now())
+  dueDate        DateTime?
+  status         String    @default("pending") // pending, in_progress, submitted, graded
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  taskTemplate TaskTemplate  @relation(fields: [taskTemplateId], references: [id])
+  student      Student       @relation(fields: [studentId], references: [id])
+  feedbacks    Feedback[]
+  grades       Grade[]
+}
+
+// Upload (文件上传)
+model Upload {
+  id           String   @id @default(cuid())
+  filename     String
+  storedName   String
+  filepath     String
+  mimetype     String
+  size         Int
+  userId       String
+  submissionId String?
+  createdAt    DateTime @default(now())
+
+  // Relations
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submission Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId])
+  @@index([userId])
+}
+
+// Feedback (随堂教师反馈)
+model Feedback {
+  id             String   @id @default(cuid())
+  dateISO        String
+  difficulty     String
+  mood           String
+  completedCount Int
+  helpNeeded     Boolean
+  difficultyNote String
+  helpDetail     String?
+  selfScore      Int?     // 学生自评分数 1-5
+  notes          String?  // 备注
+  userId         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskInstance TaskInstance? @relation(fields: [taskInstanceId], references: [id])
+  taskInstanceId String?
+  teacher      InClassTeacher? @relation(fields: [teacherId], references: [id])
+  teacherId    String?
+
+  @@unique([userId, dateISO])
+  @@index([userId])
+  @@index([dateISO])
+}
+
+// Grade (成绩)
+model Grade {
+  id             String    @id @default(cuid())
+  taskInstanceId String
+  studentId      String
+  score          Float
+  maxScore       Float     @default(100)
+  graded         Boolean   @default(false)
+  allowResubmit  Boolean   @default(false) // 是否允许重新提交
+  gradedAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  taskInstance TaskInstance @relation(fields: [taskInstanceId], references: [id])
+  student      Student      @relation(fields: [studentId], references: [id])
+}
+
+// AI Conversation (AI 对话记录)
+model AIConversation {
+  id        String   @id @default(cuid())
+  studentId String
+  question  String
+  answer    String
+  context   String?  // 相关课程或任务上下文
+  createdAt DateTime @default(now())
+
+  // Relations
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+// ============================================================
+// AI 批改系统 - AI Grading System
+// ============================================================
+
+// Rubric 评分标准（每个任务一个）
+model Rubric {
+  id          String   @id @default(cuid())
+  taskId      String   @unique
+
+  // 评分维度配置 (JSON)
+  // [
+  //   {
+  //     "name": "内容完整性",
+  //     "points": 40,
+  //     "description": "回答是否覆盖所有要点",
+  //     "levels": [
+  //       { "points": 40, "label": "优秀", "criteria": "完全覆盖所有要点，论述清晰" },
+  //       { "points": 30, "label": "良好", "criteria": "覆盖大部分要点" },
+  //       { "points": 20, "label": "及格", "criteria": "覆盖部分要点" },
+  //       { "points": 10, "label": "不及格", "criteria": "要点缺失严重" }
+  //     ]
+  //   },
+  //   { "name": "论述深度", "points": 30, ... },
+  //   { "name": "附件质量", "points": 30, ... }
+  // ]
+  dimensions  String   // JSON字符串，存储所有评分维度
+
+  totalPoints Int      // 总分（应该等于各维度points之和）
+
+  // 元数据
+  subject     String?  // 学科领域
+  gradeLevel  String?  // 年级/难度
+
+  // AI生成相关
+  aiGenerated Boolean  @default(false)  // 是否由AI生成
+  aiPrompt    String?  // AI生成时使用的prompt
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+// AI批改记录（每个submission可以有多次AI批改）
+model AIGrading {
+  id             String    @id @default(cuid())
+  submissionId   String
+
+  // AI评分结果
+  totalScore     Float     // AI给出的总分
+
+  // 各维度得分明细 (JSON)
+  // [
+  //   {
+  //     "dimension": "内容完整性",
+  //     "points": 35,
+  //     "maxPoints": 40,
+  //     "level": "良好",
+  //     "feedback": "学生回答覆盖了大部分要点...",
+  //     "evidence": ["摘录1", "摘录2"]  // 从学生答案中摘录的证据
+  //   },
+  //   ...
+  // ]
+  breakdown      String    // JSON字符串
+
+  // 整体反馈
+  overallFeedback String?  // 总体评语
+  strengths       String?  // JSON array: 优点列表
+  improvements    String?  // JSON array: 改进建议列表
+
+  // AI原始输出（用于调试和审计）
+  rawResponse    String    // Claude完整响应（JSON）
+
+  // 状态
+  status         String    @default("completed") // pending | completed | failed
+  errorMessage   String?   // 失败原因
+
+  // 是否被采纳
+  adopted        Boolean   @default(false)  // 教师是否采纳此次批改
+  adoptedAt      DateTime? // 采纳时间
+
+  // 元数据
+  modelUsed      String    // 使用的模型 (claude-sonnet-4.5)
+  tokensUsed     Int?      // 消耗的token数
+  processingTime Int?      // 处理时间(毫秒)
+
+  // 附件分析记录（哪些附件被分析了）
+  analyzedFiles  String?   // JSON array: [{"filename": "...", "type": "image|pdf", "extracted": true}]
+
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  submission     Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([status])
+  @@index([adopted])
+  @@index([createdAt])
+}
+
+// ============================================================
+// 家长-孩子绑定系统 - Parent-Child Binding System
+// ============================================================
+
+// 家长-孩子绑定关系（一个家长最多绑定2个孩子）
+model ParentChild {
+  id        String   @id @default(cuid())
+  parentId  String   // 家长的Parent ID
+  childId   String   // 孩子的User ID（学生角色）
+  createdAt DateTime @default(now())
+
+  // 绑定状态（用于处理禁用/解绑情况）
+  status    String   @default("active") // active | frozen | unbound
+  frozenAt  DateTime? // 冻结时间（学生或家长被禁用时）
+  frozenReason String? // 冻结原因
+  unboundAt DateTime? // 解绑时间
+  unboundReason String? // 解绑原因
+  unboundById String? // 解绑操作者ID（管理员）
+
+  // Relations
+  parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  child  User   @relation("ChildParents", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, childId])
+  @@index([parentId])
+  @@index([childId])
+  @@index([status])
+}
+
+// 家长邀请码
+model ParentInvitation {
+  id         String    @id @default(cuid())
+  code       String    @unique // 6位邀请码
+  studentId  String    // 学生的User ID
+  createdById String   // 创建邀请的教师User ID
+  expiresAt  DateTime  // 过期时间（默认7天）
+  usedAt     DateTime? // 使用时间
+  usedById   String?   // 使用者的User ID（家长）
+  createdAt  DateTime  @default(now())
+
+  // 邀请状态
+  status     String    @default("active") // active | used | revoked | expired
+  revokedAt  DateTime? // 撤销时间
+  revokedById String?  // 撤销者ID（管理员或教师）
+  revokedReason String? // 撤销原因
+
+  // Relations
+  student   User  @relation("StudentInvitations", fields: [studentId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("CreatedInvitations", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([code])
+  @@index([studentId])
+  @@index([expiresAt])
+  @@index([status])
+}
+
+// ============================================================
+// 随堂教师笔记和评语系统 - In-Class Teacher Notes System
+// ============================================================
+
+// 随堂教师对学生的内部笔记（只给教师看，学生和家长不可见）
+model TeacherNote {
+  id          String   @id @default(cuid())
+  studentId   String   // 学生的User ID
+  teacherId   String   // 随堂教师的InClassTeacher ID
+
+  // 笔记内容
+  content     String   // 自由文本备注
+  tags        String?  // JSON array: 标签列表
+                       // 可选标签: "缺交风险" | "理解卡点" | "态度波动" | "需要约谈" | "设备网络问题"
+
+  // 严重程度（决定是否进入任务教师待处理列表）
+  severity    String   @default("normal") // normal | attention | urgent
+
+  // 是否已被任务教师处理
+  resolved    Boolean  @default(false)
+  resolvedAt  DateTime?
+  resolvedById String?  // 处理者的User ID
+
+  // 归档状态
+  archived    Boolean  @default(false)
+  archivedAt  DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  student    User            @relation("StudentNotes", fields: [studentId], references: [id], onDelete: Cascade)
+  teacher    InClassTeacher  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  resolvedBy User?           @relation("ResolvedNotes", fields: [resolvedById], references: [id])
+
+  @@index([studentId])
+  @@index([teacherId])
+  @@index([severity])
+  @@index([resolved])
+  @@index([createdAt])
+}
+
+// ============================================================
+// AI 闪卡练习系统 - AI Flashcard Practice System
+// ============================================================
+
+// AI生成的闪卡练习会话
+model FlashcardSession {
+  id            String   @id @default(cuid())
+  studentId     String   // 学生的User ID
+
+  // 练习配置
+  grade         String   // 年级
+  subject       String   // 学科
+  topic         String   // 知识点
+  difficulty    String   // easy | medium | hard
+
+  // 统计
+  totalQuestions Int
+  correctCount   Int
+
+  // 练习结果详情 (JSON)
+  // [
+  //   {
+  //     "question": "问题文本",
+  //     "correctAnswer": "正确答案",
+  //     "userAnswer": "学生答案",
+  //     "isCorrect": true/false
+  //   },
+  //   ...
+  // ]
+  results       String   // JSON字符串
+
+  completedAt   DateTime @default(now())
+
+  // Relations
+  student       User     @relation("StudentFlashcards", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([subject])
+  @@index([completedAt])
+}
+
+// AI 使用日志表 - 详细记录每次 AI 使用
+model AIUsageLog {
+  id        String   @id @default(cuid())
+  studentId String
+
+  // 使用时长
+  startTime DateTime
+  endTime   DateTime?
+  duration  Int? // 秒数
+
+  // 使用类型
+  type      String // "chat" | "flashcard" | "grading"
+
+  // 上下文（可选）
+  taskId    String?
+  sectionId String?
+
+  createdAt DateTime @default(now())
+
+  student   User     @relation("StudentAIUsage", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([studentId, type])
+  @@index([createdAt])
+}
+
+// AI 每日统计表 - 聚合学生每天的 AI 使用统计
+model AIDailyStats {
+  id        String   @id @default(cuid())
+  studentId String
+  date      DateTime // 存储为 YYYY-MM-DD 的日期
+
+  // 该天的统计
+  usageCount   Int @default(0) // 使用次数
+  totalSeconds Int @default(0) // 总时长（秒）
+
+  // 按类型统计
+  chatSeconds Int @default(0)      // AI 对话时长
+  flashcardSeconds Int @default(0) // 闪卡练习时长
+  gradingSeconds Int @default(0)   // AI 批改相关时长
+
+  lastUpdated DateTime @updatedAt
+
+  student   User     @relation("StudentAIDailyStats", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@index([studentId])
+  @@index([date])
+}
+
+// 在线时长每日统计表 - 聚合学生每天的在线时长
+model OnlineDailyStats {
+  id            String    @id @default(cuid())
+  studentId     String
+  date          DateTime  // 存储为 YYYY-MM-DD 的日期
+  totalSeconds  Int       @default(0) // 当天在线总时长（秒）
+  lastHeartbeat DateTime? // 最后一次心跳时间（防刷）
+  lastUpdated   DateTime  @updatedAt
+
+  student   User @relation("StudentOnlineDailyStats", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@index([studentId])
+  @@index([date])
+}
+
+// 随堂教师对提交的评语（学生可见，家长默认不可见）
+model SubmissionComment {
+  id           String   @id @default(cuid())
+  submissionId String   // 提交ID
+  teacherId    String   // 随堂教师的InClassTeacher ID
+
+  // 评语内容
+  comment      String   // 短评（下一步怎么做）
+  tags         String?  // JSON array: 可选标签
+
+  // 可见性控制
+  visibleToStudent Boolean @default(true)   // 学生是否可见
+  visibleToParent  Boolean @default(false)  // 家长是否可见（只显示发布后的正向句）
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  submission Submission     @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  teacher    InClassTeacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+  @@index([teacherId])
+  @@index([visibleToStudent])
+  @@index([visibleToParent])
+}
+
+// ============================================================
+// 自学模式系统 - Self-Study Mode System
+// ============================================================
+
+// 学习模式枚举
+enum LearningMode {
+  NORMAL      // 任务驱动模式
+  SELF_STUDY  // 自学模式
+}
+
+// 快照状态枚举
+enum ScopeSnapshotStatus {
+  DRAFT     // 草稿
+  ACTIVE    // 激活
+  ARCHIVED  // 归档
+}
+
+// 完成规则档位枚举
+enum CompletionProfile {
+  LIGHT   // 轻量级要求
+  NORMAL  // 标准要求
+  HEAVY   // 严格要求
+}
+
+// 学习事件类型枚举（只有事实事件，不含推导事件）
+enum LearningEventType {
+  SESSION_START   // 开始学习会话
+  SESSION_END     // 结束学习会话
+}
+
+// 可学习范围快照（主表）
+model LearnableScopeSnapshot {
+  id          String              @id @default(cuid())
+  classId     String
+  effectiveAt DateTime            @default(now())  // 生效时间，支持未来时间
+  status      ScopeSnapshotStatus @default(DRAFT)
+  createdById String
+  note        String?             // 变更说明
+  createdAt   DateTime            @default(now())
+
+  // Relations
+  class       Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdBy   User     @relation("SnapshotCreator", fields: [createdById], references: [id])
+  items       LearnableScopeItem[]
+
+  @@index([classId])
+  @@index([status])
+  @@index([effectiveAt])
+  @@index([classId, status]) // 优化心跳路由查询：按班级和状态筛选
+}
+
+// 可学习范围明细（Section 列表）
+model LearnableScopeItem {
+  id          String   @id @default(cuid())
+  snapshotId  String
+  sectionId   String
+
+  // Relations
+  snapshot    LearnableScopeSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  section     Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, sectionId])
+  @@index([snapshotId])
+  @@index([sectionId])
+}
+
+// Section 完成规则配置
+model SectionCompletionConfig {
+  id                     String            @id @default(cuid())
+  sectionId              String            @unique
+  profile                CompletionProfile @default(NORMAL)
+  minCoverageRate        Float?            // 覆盖率自定义阈值（覆盖默认值）
+  minActiveSeconds       Int?              // 自定义最低阅读时长（覆盖默认值）
+  requiredQuestionSetIds Json?             // string[]，必做题单 ID
+  requiredCorrectRate    Float             @default(0.6)
+  practiceWindowSize     Int?              // 练习窗口：只看最近 N 次尝试
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  // Relations
+  section                Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+}
+
+// 学习事件（append-only，只存事实事件）
+model LearningEvent {
+  id          String            @id @default(cuid())
+  studentId   String
+  sectionId   String
+  classId     String
+  eventType   LearningEventType
+  metadata    Json?             // 事件元数据，结构因 eventType 而异
+  timestamp   DateTime          @default(now())
+
+  // Relations
+  student     User     @relation("StudentLearningEvents", fields: [studentId], references: [id], onDelete: Cascade)
+  section     Section  @relation("SectionLearningEvents", fields: [sectionId], references: [id], onDelete: Cascade)
+  class       Class    @relation("ClassLearningEvents", fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([sectionId])
+  @@index([classId])
+  @@index([eventType])
+  @@index([timestamp])
+  @@index([studentId, sectionId])
+}
+
+// 学习心跳（细粒度追踪）
+model LearningHeartbeat {
+  id            String   @id @default(cuid())
+  studentId     String
+  sectionId     String
+  sessionId     String   // 会话分组（前端生成的 UUID）
+  scrollBucket  Int      // 0-9，表示滚动位置（10 桶，每桶 10%）
+  isActive      Boolean  // 前端报告：本周期内是否有活动
+  intervalMs    Int      // 心跳间隔（毫秒），通常 10000
+  timestamp     DateTime @default(now())
+
+  // Relations
+  student       User     @relation("StudentHeartbeats", fields: [studentId], references: [id], onDelete: Cascade)
+  section       Section  @relation("SectionHeartbeats", fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([sectionId])
+  @@index([sessionId])
+  @@index([timestamp])
+}
+
+// 学习汇总（推导状态缓存，由后端计算）
+model LearningSummary {
+  id                      String    @id @default(cuid())
+  studentId               String
+  sectionId               String
+  classId                 String
+
+  // 阅读进度（后端从心跳累计）
+  totalActiveSeconds      Int       @default(0)
+  coverageBuckets         Json      @default("[]") // number[]，已覆盖的桶 [0,1,3,5,...]
+  bucketDwellMs           Json?     // number[10]，每个桶的累计停留毫秒数
+  effectiveBuckets        Json?     // number[]，有效覆盖桶（停留>=2秒）
+  readingCompleted        Boolean   @default(false)
+  readingCompletedAt      DateTime?
+
+  // 视频进度（Phase B）
+  videoProgress           Json?     // { [blockId]: { watchedMs: number, completed: boolean } }
+  totalVideoWatchMs       Int       @default(0)
+
+  // PDF 进度（Phase D）
+  pdfProgress             Json?     // { [blockId]: { pagesViewed: number[], dwellPerPage: { [page]: ms } } }
+
+  // 练习进度
+  practiceCompleted       Boolean   @default(false)
+  practiceCompletedAt     DateTime?
+  lastPracticeCorrectRate Float?
+  practiceAttemptCount    Int       @default(0)
+
+  // Section 完成
+  sectionCompleted        Boolean   @default(false)
+  sectionCompletedAt      DateTime?
+
+  // 规则版本追踪（用于判断是否需要重算）
+  ruleVersion             String?   // 如 "v1.0" 或日期 "2024-01-15"
+  ruleHash                String?   // 规则配置的 hash，变更时重算
+  ruleConfig              Json?     // 计算时使用的规则快照
+
+  // 元数据
+  lastHeartbeatAt         DateTime?
+  updatedAt               DateTime  @updatedAt
+  createdAt               DateTime  @default(now())
+
+  // Relations
+  student                 User      @relation("StudentLearningSummaries", fields: [studentId], references: [id], onDelete: Cascade)
+  section                 Section   @relation("SectionLearningSummaries", fields: [sectionId], references: [id], onDelete: Cascade)
+  class                   Class     @relation("ClassLearningSummaries", fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, sectionId, classId])
+  @@index([studentId])
+  @@index([sectionId])
+  @@index([classId])
+  @@index([sectionCompleted])
+}
+
+// 复习题库 - 学生收藏的题目（支持 AI 闪卡和老师布置的题目）
+model SavedQuestion {
+  id                 String   @id @default(cuid())
+  studentId          String
+
+  // 来源类型：ai_flashcard = AI 闪卡, teacher_question = 老师布置的题目
+  sourceType         String   // "ai_flashcard" | "teacher_question"
+
+  // 题目类型：choice, flip, multi_choice, fill_blank, true_false, short_answer
+  questionType       String
+
+  // 题目内容（统一格式）
+  content            String   @db.Text  // 题目文本
+  answer             String   @db.Text  // 正确答案
+  options            Json?    // 选项（选择题时使用）
+
+  // 来源引用
+  originalQuestionId String?  // 原始题目 ID（老师题目时使用）
+
+  // 元数据
+  subject            String?  // 科目
+  topic              String?  // 主题
+  difficulty         String?  // 难度
+
+  // 学习记录
+  wasCorrect         Boolean? // 收藏时是否答对
+  note               String?  @db.Text  // 学生备注
+
+  // 练习统计
+  practiceCount      Int      @default(0)  // 练习次数
+  correctCount       Int      @default(0)  // 答对次数
+  lastPracticedAt    DateTime?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  student            User     @relation("StudentSavedQuestions", fields: [studentId], references: [id], onDelete: Cascade)
+  originalQuestion   Question? @relation("SavedFromQuestion", fields: [originalQuestionId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([sourceType])
+  @@index([questionType])
+  @@index([wasCorrect])
+  @@index([studentId, sourceType])
+}
+
+// ============================================================
+// 公告系统 - Announcement System
+// ============================================================
+
+// 公告主表
+model Announcement {
+  id            String   @id @default(cuid())
+  title         String   // 标题
+  content       String   @db.Text  // Markdown 内容
+
+  // 发布者信息
+  authorId      String
+  authorRole    String   // task_teacher | in_class_teacher | student
+
+  // 公告类型
+  type          String   // class (班级公告) | teacher_internal (教师内部)
+  isPinned      Boolean  @default(false)
+  version       Int      @default(1)  // 每次编辑+1
+
+  // 软删除（撤回）
+  isWithdrawn   Boolean  @default(false)
+  withdrawnAt   DateTime?
+  withdrawnById String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  author         User                    @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetClasses  AnnouncementClass[]
+  targetTeachers AnnouncementTeacher[]
+  recipients     AnnouncementRecipient[]
+  attachments    AnnouncementAttachment[]
+
+  @@index([authorId])
+  @@index([type])
+  @@index([isPinned])
+  @@index([isWithdrawn])
+  @@index([createdAt])
+}
+
+// 公告-班级关联（多对多）
+model AnnouncementClass {
+  id             String       @id @default(cuid())
+  announcementId String
+  classId        String
+
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  class          Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, classId])
+  @@index([announcementId])
+  @@index([classId])
+}
+
+// 教师内部公告目标（手动选择的教师）
+model AnnouncementTeacher {
+  id             String       @id @default(cuid())
+  announcementId String
+  teacherId      String       // User ID of teacher
+
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  teacher        User         @relation("AnnouncementTeacherTarget", fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, teacherId])
+  @@index([announcementId])
+  @@index([teacherId])
+}
+
+// 公告接收记录（用于已读追踪）
+model AnnouncementRecipient {
+  id              String       @id @default(cuid())
+  announcementId  String
+  userId          String
+
+  isRead          Boolean      @default(false)
+  readAt          DateTime?
+  lastReadVersion Int?         // 最后阅读的版本号
+
+  createdAt       DateTime     @default(now())
+
+  announcement    Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user            User         @relation("AnnouncementRecipients", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([announcementId])
+  @@index([userId])
+  @@index([isRead])
+}
+
+// 公告附件
+model AnnouncementAttachment {
+  id             String       @id @default(cuid())
+  announcementId String
+
+  fileName       String       // 原始文件名
+  fileUrl        String       // 存储路径
+  fileType       String       // MIME type
+  fileSize       Int          // 字节数
+
+  createdAt      DateTime     @default(now())
+
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+}
+// ============================================================
+// 渐进学习系统 (Progressive Learning System)
+// ============================================================
+model ProgressiveLearningRecord {
+  id          String   @id @default(cuid())
+  studentId   String
+  
+  grade       String   // 年级，如 "初三"
+  subject     String   // 学科，如 "数学"
+  topic       String   // 知识点名称，如 "二次函数的顶点式"
+
+  // AI 动态生成的完整内容缓存（JSON 字符串格式存储）
+  content     String   @db.Text
+
+  // 进度追踪
+  isCompleted Boolean  @default(false) // 是否完成了小测试
+  score       Int?     // 测试得分（可选）
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联
+  student     User     @relation("StudentProgressiveLearning", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([grade, subject])
+  @@unique([studentId, grade, subject, topic]) // 防止同一个学生在一个知识点下生成重复记录
+}

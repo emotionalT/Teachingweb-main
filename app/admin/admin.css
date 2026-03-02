@@ -1,0 +1,593 @@
+/* Admin Theme CSS - Dark Mode */
+.adminTheme {
+  /* 新配色方案 */
+  --bg-dark: #2D3250;
+  --bg-medium: #424769;
+  --bg-sidebar: #424769;
+  --border-color: #7077A1;
+  --border-default: #7077A1;
+  --border-light: rgba(112, 119, 161, 0.4);
+  --accent: #F6B17A;
+  --accent-hover: #E5A06A;
+  --primary: #F6B17A;
+  --primary-hover: #E5A06A;
+  --primary-soft: rgba(246, 177, 122, 0.12);
+
+  /* 文字颜色 */
+  --text-white: #FFFFFF;
+  --text-heading: #FFFFFF;
+  --text-light: #E5E7EB;
+  --text-body: #E5E7EB;
+  --text-muted: #9CA3AF;
+  --text-faint: #7077A1;
+  --text-dim: #7077A1;
+
+  /* 状态颜色 */
+  --success: #4ADE80;
+  --warning: #FBBF24;
+  --danger: #F87171;
+  --info: #60A5FA;
+
+  background: var(--bg-dark);
+  min-height: 100vh;
+  color: var(--text-light);
+  font-family: "Inter", "Noto Sans SC", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* 警告横幅 */
+.adminTheme .admin-warning-banner {
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-hover) 100%);
+  color: var(--bg-dark);
+  padding: 8px 20px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* 卡片样式 */
+.adminTheme .admin-card {
+  background: var(--bg-medium);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+.adminTheme .admin-card:hover {
+  border-color: var(--accent);
+}
+
+.adminTheme .admin-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.adminTheme .admin-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-white);
+}
+
+/* 表格样式 */
+.adminTheme .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.adminTheme .admin-table th {
+  text-align: left;
+  padding: 12px 16px;
+  background: var(--bg-dark);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.adminTheme .admin-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-light);
+  font-size: 14px;
+}
+
+.adminTheme .admin-table tr:hover {
+  background: rgba(112, 119, 161, 0.15);
+}
+
+/* 按钮样式 */
+.adminTheme .btn-primary {
+  background: var(--accent);
+  color: var(--bg-dark);
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 6px 16px rgba(246, 177, 122, 0.4);
+}
+
+.adminTheme .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.adminTheme .btn-secondary {
+  background: var(--bg-dark);
+  color: var(--text-light);
+  border: 1px solid var(--border-color);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .btn-secondary:hover {
+  background: var(--border-color);
+  color: var(--text-white);
+}
+
+.adminTheme .btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .btn-danger:hover {
+  background: var(--danger);
+  color: var(--bg-dark);
+}
+
+/* 状态徽章 */
+.adminTheme .badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adminTheme .badge-active {
+  background: rgba(74, 222, 128, 0.2);
+  color: var(--success);
+}
+
+.adminTheme .badge-disabled {
+  background: rgba(248, 113, 113, 0.2);
+  color: var(--danger);
+}
+
+.adminTheme .badge-pending {
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--warning);
+}
+
+/* 角色标签 */
+.adminTheme .role-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+  margin-bottom: 4px;
+}
+
+.adminTheme .role-tag.student {
+  background: rgba(96, 165, 250, 0.2);
+  color: var(--info);
+}
+
+.adminTheme .role-tag.parent {
+  background: rgba(192, 132, 252, 0.2);
+  color: #C084FC;
+}
+
+.adminTheme .role-tag.task_teacher {
+  background: rgba(74, 222, 128, 0.2);
+  color: var(--success);
+}
+
+.adminTheme .role-tag.in_class_teacher {
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--warning);
+}
+
+.adminTheme .role-tag.admin {
+  background: rgba(246, 177, 122, 0.2);
+  color: var(--accent);
+}
+
+/* 输入框 */
+.adminTheme .admin-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-white);
+  background: var(--bg-dark);
+  transition: all 0.15s ease;
+}
+
+.adminTheme .admin-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(246, 177, 122, 0.2);
+}
+
+.adminTheme .admin-input::placeholder {
+  color: var(--text-dim);
+}
+
+/* 下拉选择框 */
+.adminTheme .admin-select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-white);
+  background: var(--bg-dark);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .admin-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.adminTheme .admin-select option {
+  background: var(--bg-dark);
+  color: var(--text-white);
+}
+
+/* 搜索框 */
+.adminTheme .admin-search {
+  position: relative;
+}
+
+.adminTheme .admin-search input {
+  padding-left: 44px;
+}
+
+.adminTheme .admin-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+}
+
+/* 统计卡片 */
+.adminTheme .stat-card {
+  background: var(--bg-medium);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .stat-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.adminTheme .stat-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text-white);
+}
+
+.adminTheme .stat-label {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* 审计日志样式 */
+.adminTheme .log-entry {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.adminTheme .log-entry:hover {
+  background: rgba(112, 119, 161, 0.1);
+}
+
+.adminTheme .log-time {
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.adminTheme .log-content {
+  flex: 1;
+}
+
+.adminTheme .log-description {
+  font-size: 14px;
+  color: var(--text-light);
+}
+
+.adminTheme .log-actor {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.adminTheme .log-severity-info {
+  border-left: 3px solid var(--info);
+}
+
+.adminTheme .log-severity-warning {
+  border-left: 3px solid var(--warning);
+}
+
+.adminTheme .log-severity-critical {
+  border-left: 3px solid var(--danger);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+/* 模态框 */
+.adminTheme .modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.adminTheme .modal-content {
+  background: var(--bg-medium);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.adminTheme .modal-header {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-white);
+  margin-bottom: 20px;
+}
+
+.adminTheme .modal-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* 标签页 */
+.adminTheme .tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0;
+}
+
+.adminTheme .tab {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .tab:hover {
+  color: var(--text-light);
+}
+
+.adminTheme .tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* 设置项 */
+.adminTheme .setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.adminTheme .setting-item:last-child {
+  border-bottom: none;
+}
+
+.adminTheme .setting-label {
+  font-weight: 600;
+  color: var(--text-white);
+}
+
+.adminTheme .setting-description {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* 开关 */
+.adminTheme .toggle {
+  position: relative;
+  width: 48px;
+  height: 26px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .toggle.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.adminTheme .toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: var(--text-white);
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .toggle.active::after {
+  left: 24px;
+}
+
+/* 分页 */
+.adminTheme .pagination {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.adminTheme .page-btn {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.adminTheme .page-btn:hover {
+  color: var(--text-white);
+  border-color: var(--accent);
+}
+
+.adminTheme .page-btn.active {
+  background: var(--accent);
+  color: var(--bg-dark);
+  border-color: var(--accent);
+}
+
+/* 详情页面 */
+.adminTheme .detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+}
+
+.adminTheme .detail-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-white);
+}
+
+.adminTheme .detail-subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.adminTheme .detail-section {
+  margin-bottom: 24px;
+}
+
+.adminTheme .detail-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.adminTheme .detail-row {
+  display: flex;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(112, 119, 161, 0.3);
+}
+
+.adminTheme .detail-row:last-child {
+  border-bottom: none;
+}
+
+.adminTheme .detail-label {
+  width: 140px;
+  font-size: 14px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.adminTheme .detail-value {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-white);
+}
+
+/* 空状态 */
+.adminTheme .empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.adminTheme .empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.adminTheme .empty-state-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-light);
+  margin-bottom: 8px;
+}
+
+.adminTheme .empty-state-description {
+  font-size: 14px;
+  color: var(--text-muted);
+}

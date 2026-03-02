@@ -1,0 +1,458 @@
+/* app/student/review-bank/review-bank.css */
+
+/* ===== Page Header ===== */
+.rb-page-header {
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: rbFadeUp 0.4s ease 0.05s forwards;
+}
+
+.rb-page-title {
+  font-size: 26px;
+  font-weight: 950;
+  color: var(--text-heading);
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+
+.rb-page-desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ===== Stats Grid ===== */
+.rb-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: rbFadeUp 0.4s ease 0.12s forwards;
+}
+
+.rb-stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+  transition: all 0.2s ease;
+}
+
+.rb-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+.rb-stat-num {
+  font-size: 28px;
+  font-weight: 950;
+  letter-spacing: -1px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.rb-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.rb-stat-card:nth-child(1) .rb-stat-num { color: var(--color-student); }
+.rb-stat-card:nth-child(2) .rb-stat-num { color: #116530; }
+.rb-stat-card:nth-child(3) .rb-stat-num { color: #92400E; }
+.rb-stat-card:nth-child(4) .rb-stat-num { color: #DC2626; }
+
+/* ===== Toolbar ===== */
+.rb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  opacity: 0;
+  animation: rbFadeUp 0.4s ease 0.18s forwards;
+}
+
+.rb-filter-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.rb-filter-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-default);
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.rb-filter-pill:hover {
+  border-color: var(--text-muted);
+  color: var(--text-body);
+}
+
+.rb-filter-pill.active {
+  border-color: var(--color-student);
+  color: var(--color-student);
+  background: var(--color-student-soft);
+}
+
+.rb-subject-select {
+  margin-left: auto;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-card);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: 0.15s ease;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.rb-subject-select:hover {
+  border-color: var(--color-student);
+}
+
+.rb-subject-select:focus {
+  outline: none;
+  border-color: var(--color-student);
+  box-shadow: 0 0 0 3px var(--color-student-soft);
+}
+
+/* ===== Action Buttons ===== */
+.rb-action-pills {
+  display: flex;
+  gap: 8px;
+}
+
+.rb-action-btn {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-card);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rb-action-btn:hover {
+  border-color: var(--color-student);
+  color: var(--color-student);
+}
+
+.rb-action-btn.active {
+  border-color: var(--color-student);
+  background: var(--color-student-soft);
+  color: var(--color-student);
+}
+
+.rb-action-btn.primary {
+  background: var(--btn-primary);
+  color: white;
+  border-color: var(--btn-primary);
+}
+
+.rb-action-btn.primary:hover {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+}
+
+.rb-action-btn.danger {
+  background: rgba(220, 38, 38, 0.08);
+  color: #DC2626;
+  border-color: #DC2626;
+}
+
+.rb-action-btn.danger:hover {
+  background: rgba(220, 38, 38, 0.15);
+}
+
+/* ===== Select Mode Bar ===== */
+.rb-select-bar {
+  padding: 12px 16px;
+  background: var(--color-student-soft);
+  border-radius: var(--radius-input);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rb-select-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-student);
+}
+
+/* ===== Empty State ===== */
+.rb-empty-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 60px 40px;
+  text-align: center;
+  opacity: 0;
+  animation: rbFadeUp 0.4s ease 0.25s forwards;
+  position: relative;
+  overflow: hidden;
+}
+
+.rb-empty-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 40%, rgba(30, 58, 138, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 80% 20%, rgba(107, 33, 168, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 60% 80%, rgba(17, 101, 48, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px, 70px 70px, 60px 60px;
+}
+
+.rb-empty-illustration {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 20px;
+  display: inline-block;
+  animation: rbEmptyBounce 3s ease-in-out infinite;
+}
+
+@keyframes rbEmptyBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Cards stack illustration */
+.rb-cards-stack {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+}
+
+.rb-stack-card {
+  position: absolute;
+  border-radius: 10px;
+  border: 2px solid;
+}
+
+.rb-stack-card:nth-child(1) {
+  width: 52px;
+  height: 40px;
+  background: #EEF2FF;
+  border-color: #C7D2FE;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rb-stack-card:nth-child(2) {
+  width: 46px;
+  height: 36px;
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rb-stack-card:nth-child(3) {
+  width: 40px;
+  height: 32px;
+  background: #FEF3C7;
+  border-color: #FCD34D;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.rb-stack-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: rbSparkle 2s ease-in-out infinite;
+}
+
+.rb-stack-sparkle:nth-child(4) { background: #C7D2FE; top: 8px; right: 6px; animation-delay: 0s; }
+.rb-stack-sparkle:nth-child(5) { background: #FCD34D; top: 4px; left: 10px; animation-delay: 0.7s; }
+.rb-stack-sparkle:nth-child(6) { background: #A7F3D0; bottom: 20px; right: 2px; animation-delay: 1.3s; }
+
+@keyframes rbSparkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.rb-empty-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.rb-empty-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.rb-empty-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.rb-empty-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--radius-input);
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-card);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rb-empty-action:hover {
+  border-color: var(--color-student);
+  color: var(--color-student);
+  background: var(--color-student-soft);
+  transform: translateY(-2px);
+}
+
+.rb-empty-action svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.rb-empty-action.primary {
+  background: var(--btn-primary);
+  color: white;
+  border-color: var(--btn-primary);
+}
+
+.rb-empty-action.primary:hover {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: white;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+
+/* ===== Question List ===== */
+.rb-question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  opacity: 0;
+  animation: rbFadeUp 0.4s ease 0.25s forwards;
+}
+
+.rb-question-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.rb-question-card:hover {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+.rb-question-card.selectable {
+  cursor: pointer;
+}
+
+.rb-question-card.selected {
+  border-color: var(--color-student);
+  border-width: 2px;
+}
+
+.rb-question-tags {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rb-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.rb-tag.ai { background: var(--color-student-soft); color: var(--color-student); }
+.rb-tag.study { background: rgba(16, 185, 129, 0.1); color: #059669; }
+.rb-tag.teacher { background: rgba(146, 64, 14, 0.08); color: #92400E; }
+.rb-tag.wrong { background: rgba(220, 38, 38, 0.08); color: #DC2626; }
+.rb-tag.subject { background: var(--bg-page); color: var(--text-muted); font-weight: 700; }
+
+.rb-question-stats {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ===== Error ===== */
+.rb-error {
+  padding: 12px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid #DC2626;
+  border-radius: var(--radius-input);
+  margin-bottom: 16px;
+  color: #DC2626;
+  font-weight: 700;
+}
+
+/* ===== Loading ===== */
+.rb-loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-muted);
+}
+
+/* ===== Animation ===== */
+@keyframes rbFadeUp {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1024px) {
+  .rb-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .rb-stats-grid { grid-template-columns: 1fr 1fr; }
+  .rb-toolbar { flex-wrap: wrap; }
+  .rb-subject-select { margin-left: 0; }
+}

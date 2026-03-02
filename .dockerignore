@@ -1,0 +1,62 @@
+# Dependencies
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Next.js
+.next
+out
+
+# Production
+build
+
+# Testing
+coverage
+.nyc_output
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment (不要包含在镜像中!)
+.env
+.env.local
+.env.development
+.env.production
+.env*.local
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Development files
+*.md
+!README.md
+LICENSE
+
+# Database (开发用)
+prisma/dev.db
+prisma/dev.db-journal
+
+# Uploads (开发数据)
+uploads/*
+!uploads/.gitkeep
+
+# Logs
+logs
+*.log
+
+# Misc
+.turbo

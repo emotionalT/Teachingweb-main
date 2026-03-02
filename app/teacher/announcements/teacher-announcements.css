@@ -1,0 +1,503 @@
+/* teacher-announcements.css — shared by task_teacher & in_class_teacher */
+
+/* ===== Page Header ===== */
+.tann-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  opacity: 0;
+  animation: tannFadeUp 0.4s ease 0.05s forwards;
+}
+
+.tann-page-title {
+  font-size: 26px;
+  font-weight: 950;
+  color: var(--text-heading, #0F172A);
+  letter-spacing: -0.5px;
+}
+
+.tann-publish-btn {
+  padding: 10px 22px;
+  border-radius: 12px;
+  border: none;
+  background: var(--color-teacher, #116530);
+  color: #fff !important;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.tann-publish-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(17, 101, 48, 0.3);
+  filter: brightness(0.9);
+}
+
+.tann-publish-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.5;
+}
+
+/* ===== Tabs ===== */
+.tann-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card, #FFF);
+  border: 1px solid var(--border-default, #DCE8E0);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 20px;
+  width: fit-content;
+  opacity: 0;
+  animation: tannFadeUp 0.4s ease 0.1s forwards;
+}
+
+.tann-tab {
+  padding: 7px 20px;
+  border-radius: 10px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted, #94A3B8);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tann-tab:hover {
+  color: var(--text-body, #334155);
+}
+
+.tann-tab.active {
+  background: var(--color-teacher, #116530);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(17, 101, 48, 0.2);
+}
+
+.tann-tab-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tann-tab.active .tann-tab-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.tann-tab:not(.active) .tann-tab-badge {
+  background: #dc2626;
+  color: #fff;
+}
+
+/* ===== Empty State ===== */
+.tann-empty-card {
+  background: var(--bg-card, #FFF);
+  border: 1px solid var(--border-default, #DCE8E0);
+  border-radius: 18px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  padding: 80px 40px;
+  text-align: center;
+  opacity: 0;
+  animation: tannFadeUp 0.4s ease 0.15s forwards;
+  position: relative;
+  overflow: hidden;
+}
+
+.tann-empty-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 35%, rgba(17, 101, 48, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 80% 65%, rgba(107, 33, 168, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px, 60px 60px;
+}
+
+.tann-empty-emoji {
+  font-size: 56px;
+  margin-bottom: 16px;
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  animation: tannFloat 3s ease-in-out infinite;
+}
+
+@keyframes tannFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.tann-empty-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text-heading, #0F172A);
+  margin-bottom: 6px;
+  position: relative;
+  z-index: 1;
+}
+
+.tann-empty-hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted, #94A3B8);
+  max-width: 320px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== Announcement List ===== */
+.tann-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  animation: tannFadeUp 0.4s ease 0.15s forwards;
+}
+
+.tann-section-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted, #94A3B8);
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+/* ===== Detail Page ===== */
+.tann-detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted, #94A3B8);
+  text-decoration: none;
+  margin-bottom: 20px;
+  transition: color 0.15s ease;
+  opacity: 0;
+  animation: tannFadeUp 0.35s ease 0.05s forwards;
+}
+
+.tann-detail-back:hover {
+  color: var(--color-teacher, #116530);
+}
+
+.tann-detail-back svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+
+.tann-detail-card {
+  background: var(--bg-card, #FFF);
+  border: 1px solid var(--border-default, #DCE8E0);
+  border-radius: 18px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  padding: 28px 32px;
+  opacity: 0;
+  animation: tannFadeUp 0.4s ease 0.1s forwards;
+}
+
+.tann-detail-card.withdrawn {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.tann-withdrawn-banner {
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Detail badges */
+.tann-detail-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.tann-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tann-badge-warning {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.tann-badge-danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.tann-badge-class {
+  background: #e0e7ff;
+  color: var(--color-teacher, #116530);
+  font-weight: 600;
+}
+
+.tann-badge-internal {
+  background: #f3e8ff;
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.tann-badge-version {
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.tann-detail-title {
+  font-size: 24px;
+  font-weight: 950;
+  color: var(--text-heading, #0F172A);
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+
+/* Detail meta */
+.tann-detail-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-default, #DCE8E0);
+  color: var(--text-muted, #94A3B8);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+
+.tann-detail-meta-dot {
+  color: var(--text-faint, #CBD5E1);
+}
+
+.tann-detail-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-default, #DCE8E0);
+}
+
+.tann-detail-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tann-detail-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-teacher, #116530);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tann-detail-author-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-heading, #0F172A);
+}
+
+.tann-detail-author-me {
+  color: var(--text-muted, #94A3B8);
+  font-weight: 400;
+}
+
+.tann-detail-date {
+  font-size: 12px;
+  color: var(--text-muted, #94A3B8);
+}
+
+.tann-detail-classes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tann-detail-classes-label {
+  font-size: 12px;
+  color: var(--text-muted, #94A3B8);
+}
+
+.tann-detail-class-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-muted, #f8fafc);
+  font-size: 12px;
+  color: var(--text-body, #334155);
+  font-weight: 600;
+}
+
+.tann-detail-read-stats {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--bg-muted, #f8fafc);
+  font-size: 12px;
+  color: var(--text-body, #334155);
+}
+
+.tann-detail-body {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-body, #334155);
+  margin-bottom: 24px;
+}
+
+/* Detail attachments */
+.tann-detail-attachments {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-default, #DCE8E0);
+}
+
+.tann-detail-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-heading, #0F172A);
+  margin: 0 0 12px;
+}
+
+.tann-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tann-attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-muted, #f8fafc);
+  border: 1px solid var(--border-default, #DCE8E0);
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--text-body, #334155);
+  transition: all 0.15s ease;
+}
+
+.tann-attachment-item:hover {
+  border-color: var(--color-teacher, #116530);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.tann-attachment-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.tann-attachment-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tann-attachment-name {
+  font-weight: 600;
+  color: var(--text-heading, #0F172A);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tann-attachment-size {
+  font-size: 12px;
+  color: var(--text-muted, #94A3B8);
+}
+
+.tann-attachment-download {
+  color: var(--color-teacher, #116530);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* Teacher recipients */
+.tann-teacher-recipients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tann-teacher-chip {
+  padding: 6px 12px;
+  background: var(--bg-muted, #f8fafc);
+  border: 1px solid var(--border-default, #DCE8E0);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-body, #334155);
+}
+
+/* ===== Animation ===== */
+@keyframes tannFadeUp {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .tann-empty-card {
+    padding: 50px 20px;
+  }
+
+  .tann-detail-card {
+    padding: 20px 18px;
+  }
+
+  .tann-tabs {
+    width: 100%;
+  }
+
+  .tann-tab {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .tann-detail-meta-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tann-detail-read-stats {
+    margin-left: 0;
+  }
+}

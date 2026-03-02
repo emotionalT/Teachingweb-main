@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5f7fb;
+  --foreground: #0b1220;
+
+  /* 响应式间距变量 */
+  --page-px: 40px;
+  --page-py: 26px;
+  --header-px: 40px;
+  --header-py: 18px;
+}
+
+body {
+  background:
+    linear-gradient(
+      180deg,
+      #f7f9fd 0%,
+      #eef2f8 100%
+    );
+  color: var(--foreground);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Markdown 内容样式 */
+.markdown-content h1 {
+  font-size: 1.5em;
+  font-weight: 900;
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+  color: #0b1220;
+}
+
+.markdown-content h2 {
+  font-size: 1.3em;
+  font-weight: 900;
+  margin-top: 0.8em;
+  margin-bottom: 0.4em;
+  color: #1e3a8a;
+}
+
+.markdown-content h3 {
+  font-size: 1.1em;
+  font-weight: 900;
+  margin-top: 0.6em;
+  margin-bottom: 0.3em;
+  color: #334155;
+}
+
+.markdown-content p {
+  margin-bottom: 0.8em;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  margin-left: 1.5em;
+  margin-bottom: 0.8em;
+}
+
+.markdown-content li {
+  margin-bottom: 0.3em;
+}
+
+.markdown-content strong {
+  font-weight: 900;
+  color: #0b1220;
+}
+
+.markdown-content em {
+  font-style: italic;
+}
+
+.markdown-content code {
+  background: #f1f5f9;
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-family: "Consolas", "Monaco", monospace;
+  font-size: 0.9em;
+  color: #be123c;
+}
+
+.markdown-content pre {
+  background: #f1f5f9;
+  padding: 1em;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin-bottom: 1em;
+}
+
+.markdown-content pre code {
+  background: transparent;
+  padding: 0;
+  color: #334155;
+}
+
+.markdown-content blockquote {
+  border-left: 4px solid #3b82f6;
+  padding-left: 1em;
+  margin-left: 0;
+  margin-bottom: 1em;
+  color: #64748b;
+  font-style: italic;
+}
+
+.markdown-content a {
+  color: #1e3a8a;
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.markdown-content a:hover {
+  color: #3b82f6;
+}
+
+.markdown-content hr {
+  border: none;
+  border-top: 2px solid #e2e8f0;
+  margin: 1.5em 0;
+}
+
+.markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+}
+
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid #e2e8f0;
+  padding: 0.5em;
+  text-align: left;
+}
+
+.markdown-content th {
+  background: #f1f5f9;
+  font-weight: 900;
+}
+
+/* ===== 全局响应式适配 ===== */
+
+/* 平板竖屏 */
+@media (max-width: 1024px) {
+  :root {
+    --page-px: 24px;
+    --page-py: 20px;
+    --header-px: 24px;
+    --header-py: 14px;
+  }
+}
+
+/* 手机 */
+@media (max-width: 768px) {
+  :root {
+    --page-px: 16px;
+    --page-py: 16px;
+    --header-px: 16px;
+    --header-py: 12px;
+  }
+}

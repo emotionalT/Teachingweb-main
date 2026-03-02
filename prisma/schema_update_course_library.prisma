@@ -1,0 +1,412 @@
+// ============================================================
+// 课程库系统 - 完整 Schema 设计
+// ============================================================
+
+// ────────────────────────────────────────────────────────────
+// 1. 课程库核心结构（科目 → 模块 → 小节 → 内容块）
+// ────────────────────────────────────────────────────────────
+
+// 科目（保留现有 Course 模型，扩展字段）
+model Course {
+  id          String   @id @default(cuid())
+  subject     String   // 学科名称（数学、物理等）
+  name        String   // 课程名称
+  description String?
+  icon        String?  // 科目图标
+  order       Int      @default(0) // 显示顺序
+  status      String   @default("active") // active | archived
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+  updatedById String?
+
+  // Relations
+  createdBy TaskTeacher @relation("CourseCreator", fields: [createdById], references: [id])
+  updatedBy TaskTeacher? @relation("CourseUpdater", fields: [updatedById], references: [id])
+  modules   Module[]
+
+  @@index([subject])
+  @@index([status])
+}
+
+// 模块/单元
+model Module {
+  id          String   @id @default(cuid())
+  courseId    String
+  name        String   // 模块名称（如"一次函数"）
+  description String?
+  order       Int      // 排序
+  status      String   @default("active") // active | archived
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+  updatedById String?
+
+  // Relations
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   TaskTeacher  @relation("ModuleCreator", fields: [createdById], references: [id])
+  updatedBy   TaskTeacher? @relation("ModuleUpdater", fields: [updatedById], references: [id])
+  sections    Section[]
+
+  @@index([courseId])
+  @@index([status])
+}
+
+// 小节
+model Section {
+  id                 String   @id @default(cuid())
+  moduleId           String
+  name               String   // 小节名称
+  description        String?  // 简短描述
+
+  // 必填元数据
+  learningGoals      String   // JSON array: ["目标1", "目标2"]
+  estimatedMinutes   Int      // 预计用时（分钟）
+  requiredExercises  String?  // JSON array of question IDs
+  optionalExtensions String?  // JSON array of content block IDs
+
+  order              Int      // 排序
+  status             String   @default("active") // active | archived | draft
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  createdById        String
+  updatedById        String?
+
+  // Relations
+  module        Module         @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdBy     TaskTeacher    @relation("SectionCreator", fields: [createdById], references: [id])
+  updatedBy     TaskTeacher?   @relation("SectionUpdater", fields: [updatedById], references: [id])
+  contentBlocks ContentBlock[]
+  taskReferences TaskReference[]
+
+  @@index([moduleId])
+  @@index([status])
+}
+
+// 内容块（最小编辑单位）
+model ContentBlock {
+  id               String   @id @default(cuid())
+  sectionId        String
+
+  type             String   // concept | example | exercise | extension | video | interactive
+  title            String
+  content          String   @db.Text // Markdown 或富文本 HTML
+
+  // 媒体和附件
+  mediaType        String?  // video | audio | image | pdf
+  mediaUrl         String?  // External URL for embedding
+  attachments      String?  // JSON array of attachment objects
+
+  // 元数据
+  order            Int      // 块排序
+  difficulty       Int?     // 1-5 难度等级
+  tags             String?  // JSON array of tags
+  estimatedMinutes Int?     // 预计用时
+
+  // 版本控制
+  publishedVersion String?  // 当前发布的版本 ID
+
+  status           String   @default("active") // active | archived | draft
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  createdById      String
+  updatedById      String?
+
+  // Relations
+  section         Section              @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdBy       TaskTeacher          @relation("BlockCreator", fields: [createdById], references: [id])
+  updatedBy       TaskTeacher?         @relation("BlockUpdater", fields: [updatedById], references: [id])
+  versions        ContentBlockVersion[]
+  taskReferences  TaskReference[]
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([status])
+}
+
+// 内容块版本历史
+model ContentBlockVersion {
+  id          String   @id @default(cuid())
+  blockId     String
+  content     String   @db.Text
+  changeNote  String?  // 修改说明
+  versionTag  String   // v1, v2, etc.
+
+  createdAt   DateTime @default(now())
+  createdById String
+
+  // Relations
+  block     ContentBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  createdBy TaskTeacher  @relation(fields: [createdById], references: [id])
+
+  @@index([blockId])
+}
+
+// ────────────────────────────────────────────────────────────
+// 2. 题库系统（Question Bank）
+// ────────────────────────────────────────────────────────────
+
+// 题目
+model Question {
+  id            String   @id @default(cuid())
+  sectionId     String?  // 关联小节（可选，有些题可能是通用的）
+
+  type          String   // choice | fill_blank | short_answer | calculation | essay
+  usageMode     String   @default("both") // flash_card | formal_assignment | both
+
+  // 题目内容
+  question      String   @db.Text // 题目文本（支持 Markdown）
+  questionMedia String?  // JSON array of media attachments
+
+  // 答案和解析（根据题型不同，存储格式不同）
+  options       String?  // JSON array for choice questions: [{"label": "A", "text": "选项1", "isCorrect": true}]
+  correctAnswer String?  // 正确答案（填空题、简答题）
+  answerFormat  String?  // text | number | equation | upload
+  explanation   String?  @db.Text // 详细解析
+
+  // 元数据
+  difficulty    Int      @default(2) // 1-5
+  tags          String?  // JSON array: 知识点标签
+  estimatedTime Int?     // 预计用时（秒）
+
+  // 质量控制
+  aiGenerated   Boolean  @default(false)
+  qualityScore  Float?   // 0-1，根据学生反馈自动计算
+  reviewStatus  String   @default("draft") // draft | reviewed | approved
+
+  status        String   @default("active") // active | archived
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdById   String
+  reviewedById  String?
+
+  // Relations
+  section       Section?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  createdBy     TaskTeacher  @relation("QuestionCreator", fields: [createdById], references: [id])
+  reviewedBy    TaskTeacher? @relation("QuestionReviewer", fields: [reviewedById], references: [id])
+
+  // 关联
+  setQuestions  QuestionSetItem[]
+  attempts      QuestionAttempt[]
+  feedback      QuestionFeedback[]
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([usageMode])
+  @@index([difficulty])
+  @@index([status])
+}
+
+// 练习集/题单（一组题目的集合）
+model QuestionSet {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  type         String   // flash_quiz | practice | exam
+  sectionId    String?  // 关联的小节（可选）
+
+  // 配置
+  config       String?  // JSON: {difficulty: [1,2,3], questionTypes: ["choice"], count: 10}
+
+  // AI 生成参数（如果是 AI 生成的）
+  aiGenerated  Boolean  @default(false)
+  aiPrompt     String?  @db.Text // AI 生成时的提示词
+
+  status       String   @default("active")
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdById  String
+
+  // Relations
+  section      Section?            @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  createdBy    TaskTeacher         @relation(fields: [createdById], references: [id])
+  questions    QuestionSetItem[]
+  sessions     PracticeSession[]
+  taskReferences TaskReference[]
+
+  @@index([sectionId])
+  @@index([type])
+  @@index([status])
+}
+
+// 题单中的题目（多对多关系表）
+model QuestionSetItem {
+  id            String   @id @default(cuid())
+  setId         String
+  questionId    String
+  order         Int      // 题目顺序
+
+  createdAt     DateTime @default(now())
+
+  // Relations
+  set      QuestionSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  question Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([setId, questionId])
+  @@index([setId])
+  @@index([questionId])
+}
+
+// ────────────────────────────────────────────────────────────
+// 3. 学生练习会话（Session & Attempts）
+// ────────────────────────────────────────────────────────────
+
+// 练习会话（学生做一套题的过程）
+model PracticeSession {
+  id             String   @id @default(cuid())
+  studentId      String
+  setId          String?  // 关联的题单（可选，AI 动态生成的可能没有）
+  sectionId      String?  // 关联的小节
+
+  type           String   // flash_quiz | practice
+  mode           String   // self_initiated | teacher_assigned
+
+  // 配置快照（防止题单/配置被修改后影响历史记录）
+  configSnapshot String?  // JSON
+
+  // 统计
+  totalQuestions Int
+  completed      Int      @default(0)
+  skipped        Int      @default(0)
+  correct        Int      @default(0)
+
+  // 状态
+  status         String   @default("in_progress") // in_progress | completed | abandoned
+
+  startedAt      DateTime @default(now())
+  completedAt    DateTime?
+
+  // Relations
+  student   User              @relation("StudentSessions", fields: [studentId], references: [id], onDelete: Cascade)
+  set       QuestionSet?      @relation(fields: [setId], references: [id], onDelete: SetNull)
+  section   Section?          @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  attempts  QuestionAttempt[]
+
+  @@index([studentId])
+  @@index([setId])
+  @@index([sectionId])
+  @@index([status])
+  @@index([startedAt])
+}
+
+// 单题作答记录
+model QuestionAttempt {
+  id             String   @id @default(cuid())
+  sessionId      String
+  questionId     String
+  studentId      String
+
+  // 作答
+  studentAnswer  String?  // 学生答案
+  isCorrect      Boolean?
+  isSkipped      Boolean  @default(false)
+
+  // 时间
+  timeSpent      Int?     // 用时（秒）
+  attemptedAt    DateTime @default(now())
+
+  // Relations
+  session   PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question  Question        @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student   User            @relation("StudentAttempts", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([questionId])
+  @@index([studentId])
+  @@index([attemptedAt])
+}
+
+// 题目反馈（学生标记"有问题"）
+model QuestionFeedback {
+  id         String   @id @default(cuid())
+  questionId String
+  studentId  String
+
+  type       String   // unclear | wrong_answer | inappropriate
+  comment    String?  @db.Text
+
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student  User     @relation("StudentFeedback", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@index([studentId])
+  @@index([resolved])
+}
+
+// ────────────────────────────────────────────────────────────
+// 4. 引用追踪系统
+// ────────────────────────────────────────────────────────────
+
+// 任务引用记录（哪些任务引用了课程库内容）
+model TaskReference {
+  id              String   @id @default(cuid())
+  taskId          String
+
+  // 引用的内容（三选一）
+  sectionId       String?
+  contentBlockId  String?
+  questionSetId   String?
+
+  // 引用信息
+  assignedStudents String?  // JSON array of student IDs
+  assignedAt       DateTime @default(now())
+  teacherId        String
+
+  // Relations
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  section      Section?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  contentBlock ContentBlock? @relation(fields: [contentBlockId], references: [id], onDelete: SetNull)
+  questionSet  QuestionSet?  @relation(fields: [questionSetId], references: [id], onDelete: SetNull)
+  teacher      TaskTeacher   @relation(fields: [teacherId], references: [id])
+
+  @@index([taskId])
+  @@index([sectionId])
+  @@index([contentBlockId])
+  @@index([questionSetId])
+  @@index([teacherId])
+}
+
+// ────────────────────────────────────────────────────────────
+// 5. 扩展现有 User 模型的关系
+// ────────────────────────────────────────────────────────────
+
+// 在现有 User 模型中添加：
+// practiceSessions PracticeSession[] @relation("StudentSessions")
+// questionAttempts QuestionAttempt[] @relation("StudentAttempts")
+// questionFeedback QuestionFeedback[] @relation("StudentFeedback")
+
+// ────────────────────────────────────────────────────────────
+// 6. 扩展现有 TaskTeacher 模型的关系
+// ────────────────────────────────────────────────────────────
+
+// 在现有 TaskTeacher 模型中添加：
+// createdCourses     Course[]      @relation("CourseCreator")
+// updatedCourses     Course[]      @relation("CourseUpdater")
+// createdModules     Module[]      @relation("ModuleCreator")
+// updatedModules     Module[]      @relation("ModuleUpdater")
+// createdSections    Section[]     @relation("SectionCreator")
+// updatedSections    Section[]     @relation("SectionUpdater")
+// createdBlocks      ContentBlock[] @relation("BlockCreator")
+// updatedBlocks      ContentBlock[] @relation("BlockUpdater")
+// blockVersions      ContentBlockVersion[]
+// createdQuestions   Question[]    @relation("QuestionCreator")
+// reviewedQuestions  Question[]    @relation("QuestionReviewer")
+// createdSets        QuestionSet[]
+// taskReferences     TaskReference[]
+
+// ────────────────────────────────────────────────────────────
+// 7. 扩展现有 Task 模型的关系
+// ────────────────────────────────────────────────────────────
+
+// 在现有 Task 模型中添加：
+// references TaskReference[]
